@@ -1,52 +1,83 @@
-# ============================================================
+# ================================================================
 # DFOUR – Security Headers
-# NOTE: GitHub Pages does NOT process .htaccess.
-#       These rules apply only if you host on Apache (cPanel,
-#       shared hosting, etc.).  For Netlify, see _headers.
-#       For GitHub Pages, the <meta> tags in each HTML file
-#       provide the browser-level equivalent.
-# ============================================================
+# ================================================================
+# IMPORTANT: GitHub Pages does NOT process .htaccess.
+# These rules apply only on Apache/cPanel hosting.
+# For GitHub Pages: (a) use Cloudflare proxy + Transform Rules,
+#                   (b) or migrate to Netlify (see _headers file).
+# Meta-tag equivalents are in every HTML <head> for GH Pages.
+# ================================================================
 
-<IfModule mod_headers.c>
-
-  # -- HSTS: force HTTPS for 1 year, include subdomains, allow preload
-  Header always set Strict-Transport-Security \
-    "max-age=31536000; includeSubDomains; preload"
-
-  # -- CSP: restrict resource origins; adjust as your stack grows
-  Header always set Content-Security-Policy \
-    "default-src 'self'; \
-     script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; \
-     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
-     img-src 'self' data: blob: https:; \
-     font-src 'self' data: https://fonts.gstatic.com; \
-     connect-src 'self'; \
-     object-src 'none'; \
-     frame-ancestors 'none'; \
-     base-uri 'self'; \
-     form-action 'self'"
-
-  # -- Prevent MIME-type sniffing
-  Header always set X-Content-Type-Options "nosniff"
-
-  # -- Clickjacking protection (redundant with frame-ancestors above, kept for legacy)
-  Header always set X-Frame-Options "DENY"
-
-  # -- Referrer information leakage control
-  Header always set Referrer-Policy "strict-origin-when-cross-origin"
-
-  # -- Restrict access to powerful browser APIs
-  Header always set Permissions-Policy \
-    "geolocation=(), camera=(), microphone=(), payment=(), \
-     fullscreen=(self), interest-cohort=()"
-
-</IfModule>
-
-# ============================================================
-# HTTPS redirect (Apache only)
-# ============================================================
+# -- Force HTTPS (Apache only)
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{HTTPS} off
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+
+  # 1. HSTS – enforce HTTPS for 1 year, all subdomains, eligible for preload list
+  Header always set Strict-Transport-Security \
+    "max-age=31536000; includeSubDomains; preload"
+
+  # 2. Content Security Policy
+  #    External scripts : cdn.tailwindcss.com only
+  #    Fonts/styles     : self-hosted (no Google Fonts needed)
+  #    Images           : self + data URIs + blob (canvas/webp)
+  #    Connections      : self only (no external APIs)
+  #    Frames           : denied (site never embeds iframes)
+  #    form-action      : self only
+  Header always set Content-Security-Policy \
+    "default-src 'self'; \
+     script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; \
+     style-src 'self' 'unsafe-inline'; \
+     font-src 'self'; \
+     img-src 'self' data: blob:; \
+     connect-src 'self'; \
+     object-src 'none'; \
+     frame-src 'none'; \
+     frame-ancestors 'none'; \
+     base-uri 'self'; \
+     form-action 'self'; \
+     upgrade-insecure-requests"
+
+  # 3. MIME-type sniffing prevention
+  Header always set X-Content-Type-Options "nosniff"
+
+  # 4. Clickjacking protection (legacy header; CSP frame-ancestors above is the modern equivalent)
+  Header always set X-Frame-Options "DENY"
+
+  # 5. Referrer information control
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # 6. Permissions Policy – disable every unused powerful browser API
+  Header always set Permissions-Policy \
+    "accelerometer=(), \
+     ambient-light-sensor=(), \
+     autoplay=(), \
+     battery=(), \
+     camera=(), \
+     display-capture=(), \
+     document-domain=(), \
+     encrypted-media=(), \
+     execution-while-not-rendered=(), \
+     execution-while-out-of-viewport=(), \
+     fullscreen=(self), \
+     geolocation=(), \
+     gyroscope=(), \
+     interest-cohort=(), \
+     magnetometer=(), \
+     microphone=(), \
+     midi=(), \
+     navigation-override=(), \
+     payment=(), \
+     picture-in-picture=(), \
+     publickey-credentials-get=(), \
+     screen-wake-lock=(), \
+     sync-xhr=(), \
+     usb=(), \
+     web-share=(self), \
+     xr-spatial-tracking=()"
+
 </IfModule>
