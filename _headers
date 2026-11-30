@@ -1,11 +1,19 @@
 /*
-  # Security headers for all pages
-  # Works on: Netlify, Cloudflare Pages, Vercel (via vercel.json), etc.
-  # GitHub Pages does NOT support _headers – use meta tags in HTML instead.
+  DFOUR – Security Headers for Netlify / Cloudflare Pages / any CDN supporting _headers
+  https://docs.netlify.com/routing/headers/
 
-  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
-  X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=(), fullscreen=(self), interest-cohort=()
+  Audit-based CSP:
+    Scripts  : self + inline (Tailwind play CDN needs unsafe-inline) + cdn.tailwindcss.com
+    Styles   : self + unsafe-inline (Tailwind injects <style> tags)
+    Fonts    : self only (all fonts self-hosted as woff2 in /fonts/)
+    Images   : self + data: + blob: (canvas compositing)
+    Connect  : self (no external APIs)
+    Frames   : none (site never embeds or is embedded)
+*/
+
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), camera=(), display-capture=(), document-domain=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), interest-cohort=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(self), xr-spatial-tracking=()
