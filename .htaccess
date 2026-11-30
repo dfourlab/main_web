@@ -1,29 +1,52 @@
-# Enforce HTTPS and HSTS
+# ============================================================
+# DFOUR – Security Headers
+# NOTE: GitHub Pages does NOT process .htaccess.
+#       These rules apply only if you host on Apache (cPanel,
+#       shared hosting, etc.).  For Netlify, see _headers.
+#       For GitHub Pages, the <meta> tags in each HTML file
+#       provide the browser-level equivalent.
+# ============================================================
+
 <IfModule mod_headers.c>
-  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+
+  # -- HSTS: force HTTPS for 1 year, include subdomains, allow preload
+  Header always set Strict-Transport-Security \
+    "max-age=31536000; includeSubDomains; preload"
+
+  # -- CSP: restrict resource origins; adjust as your stack grows
+  Header always set Content-Security-Policy \
+    "default-src 'self'; \
+     script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; \
+     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; \
+     img-src 'self' data: blob: https:; \
+     font-src 'self' data: https://fonts.gstatic.com; \
+     connect-src 'self'; \
+     object-src 'none'; \
+     frame-ancestors 'none'; \
+     base-uri 'self'; \
+     form-action 'self'"
+
+  # -- Prevent MIME-type sniffing
+  Header always set X-Content-Type-Options "nosniff"
+
+  # -- Clickjacking protection (redundant with frame-ancestors above, kept for legacy)
+  Header always set X-Frame-Options "DENY"
+
+  # -- Referrer information leakage control
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # -- Restrict access to powerful browser APIs
+  Header always set Permissions-Policy \
+    "geolocation=(), camera=(), microphone=(), payment=(), \
+     fullscreen=(self), interest-cohort=()"
+
 </IfModule>
 
-# Content Security Policy – basic protection (adjust as needed)
-<IfModule mod_headers.c>
-  Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'"
-</IfModule>
-
-# Prevent MIME type sniffing
-<IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
-</IfModule>
-
-# Clickjacking protection – deny framing
-<IfModule mod_headers.c>
-  Header set X-Frame-Options "DENY"
-</IfModule>
-
-# Referrer policy
-<IfModule mod_headers.c>
-  Header set Referrer-Policy "no-referrer-when-downgrade"
-</IfModule>
-
-# Permissions policy – block powerful features unless explicitly needed
-<IfModule mod_headers.c>
-  Header set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), fullscreen=()"
+# ============================================================
+# HTTPS redirect (Apache only)
+# ============================================================
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </IfModule>
